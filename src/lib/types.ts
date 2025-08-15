@@ -1,0 +1,2 @@
+export interface Job { id:number; name:string; start_date:string; end_date:string; total_workload:number; daily_capacity:number; }
+export interface Segment { jobId:number; date:string; workload:number; }
