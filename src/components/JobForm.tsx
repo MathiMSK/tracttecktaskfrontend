@@ -69,26 +69,41 @@ const JobForm: React.FC<JobFormProps> = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
+const submit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!validate()) return;
 
-    const jobData: Omit<Job, "id"> = {
-      name,
-      start_date: start,
-      end_date: end ,
-      total_workload: Number(workload),
-      daily_capacity: Number(capacity),
-    };
+  const jobData: Omit<Job, "id"> = {
+    name,
+    start_date: start,
+    end_date: end,
+    total_workload: Number(workload),
+    daily_capacity: Number(capacity),
+  };
 
-    try {
-      if (jobToEdit) {
-        // Update existing job
-        await updateJob(jobToEdit.id, jobData);
+  try {
+    if (jobToEdit) {
+      // Update existing job
+      await updateJob(jobToEdit.id, jobData);
+    } else {
+      // Check if there's an existing job with same name ending on the new job's start date
+      const matchingJob = existingJobs.find(
+        (j) => j.name === name && formatDateForBackend(j.end_date) === start
+      );
+
+      if (matchingJob) {
+        // Option 1: Extend the existing job
+        const extendedJob = {
+          ...matchingJob,
+          end_date: end,
+          total_workload: matchingJob.total_workload + Number(workload),
+          // Note: This assumes same daily capacity - adjust if needed
+        };
+        await updateJob(matchingJob.id, extendedJob);
       } else {
-        // Create new job (with potential shift)
+        // Original logic for new job insertion
         const isInsertingBetween = existingJobs.some(
-          (j) => new Date(j.start_date) > new Date(start)
+          (j) => new Date(j.start_date) < new Date(start)
         );
 
         if (isInsertingBetween) {
@@ -97,13 +112,14 @@ const JobForm: React.FC<JobFormProps> = ({
           await createJob(jobData);
         }
       }
-
-      onSuccess();
-    } catch (error) {
-      console.error("Error submitting job:", error);
-      setErrors({ submit: "Failed to save job. Please try again." });
     }
-  };
+
+    onSuccess();
+  } catch (error) {
+    console.error("Error submitting job:", error);
+    setErrors({ submit: "Failed to save job. Please try again." });
+  }
+};
 
   const calculateEndDate = (
     startDate: string,

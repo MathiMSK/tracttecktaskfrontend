@@ -34,14 +34,37 @@ export const updateJob = async (id: number, updates: Partial<Job>): Promise<Job>
   return await response.json();
 };
 
-export const insertAndShift = async (job: Omit<Job, 'id'>, insertDate: string): Promise<Job> => {
-  const response = await fetch(`${API_BASE}/insert`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ job, insertDate })
-  });
-  if (!response.ok) throw new Error('Failed to insert and shift jobs');
-  return await response.json();
+export const insertAndShift = async (
+  job: Omit<Job, 'id'>, 
+  insertDate: string
+): Promise<Job> => {
+  try {
+    const response = await fetch(`${API_BASE}/insert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        ...job,
+        insertDate // Make sure this matches your backend expectation
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || 
+        `Server responded with status ${response.status}`
+      );
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('API call failed:', error);
+    throw new Error(
+      error instanceof Error ? 
+      error.message : 
+      'Failed to insert and shift jobs'
+    );
+  }
 };
 
 export const calculateEndDate = (startDate: string, totalWorkload: number, dailyCapacity: number): string => {
